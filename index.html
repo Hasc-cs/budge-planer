@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking & Budget Planner — Interactive JS & DOM Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">&#9670;</span>
+        <div>
+          <p class="brand-eyebrow">Interactive JS &amp; DOM Application</p>
+          <h1 class="brand-title">Booking &amp; Budget Planner</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="loadSampleBtn" class="btn btn-cream-outline">Load Sample Trip</button>
+        <button type="button" id="exportCsvBtn" class="btn btn-cream-outline">Export CSV</button>
+        <button type="button" id="toggleAnalysisBtn" class="btn btn-bronze" aria-expanded="false" aria-controls="domAnalysisPanel">
+          DOM Analysis
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Collapsible DOM & Dynamic Web Analysis Drawer -->
+    <section id="domAnalysisPanel" class="analysis-panel hidden" aria-label="DOM and Interactive Web Architecture Analysis">
+      <div class="analysis-header">
+        <div>
+          <span class="tag-pill">Architecture &amp; DOM Analysis</span>
+          <h2>How Dynamic Web Pages &amp; DOM Manipulation Power This App</h2>
+        </div>
+        <button type="button" id="closeAnalysisBtn" class="icon-btn" aria-label="Close analysis panel">&times;</button>
+      </div>
+
+      <div class="analysis-grid">
+        <article class="analysis-card">
+          <h3>1. Single Source of Truth &amp; State Sync</h3>
+          <p>
+            Instead of scattering state across HTML attributes, all bookings and the total trip budget live in a reactive JavaScript state object synchronized with <code>localStorage</code>. Every mutation triggers targeted DOM updates without full page reloads.
+          </p>
+        </article>
+
+        <article class="analysis-card">
+          <h3>2. Event Delegation &amp; Live Listeners</h3>
+          <p>
+            Rather than attaching dozens of listeners to individual booking cards, a single delegated click handler on <code>#bookingsList</code> reads <code>data-action</code> and <code>data-id</code> attributes to toggle status, edit, or delete entries cleanly.
+          </p>
+        </article>
+
+        <article class="analysis-card">
+          <h3>3. Batched Rendering &amp; Accessibility</h3>
+          <p>
+            Filtered and sorted items are built inside a <code>DocumentFragment</code> before committing to the live DOM, reducing layout thrashing while preserving keyboard focus, semantic landmarks, and <code>aria-live</code> budget feedback.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Top Telemetry Row -->
+    <section class="summary-strip" aria-label="Budget Summary">
+      <div class="summary-card budget-input-card">
+        <label for="totalBudgetInput" class="summary-label">Total Trip Budget ($)</label>
+        <div class="budget-input-wrap">
+          <span class="currency-prefix">$</span>
+          <input
+            type="number"
+            id="totalBudgetInput"
+            min="0"
+            step="10"
+            value="2500"
+            class="budget-input"
+          />
+        </div>
+        <p class="summary-sub">Adjust budget to recalculate live</p>
+      </div>
+
+      <div class="summary-card">
+        <span class="summary-label">Total Planned Spend</span>
+        <strong id="plannedSpendVal" class="summary-value">$0.00</strong>
+        <span id="bookingCountMeta" class="summary-sub">0 bookings</span>
+      </div>
+
+      <div class="summary-card">
+        <span class="summary-label">Confirmed Spend</span>
+        <strong id="confirmedSpendVal" class="summary-value accent-bronze">$0.00</strong>
+        <span id="confirmedCountMeta" class="summary-sub">0 confirmed</span>
+      </div>
+
+      <div class="summary-card" id="remainingCard">
+        <span class="summary-label">Remaining Balance</span>
+        <strong id="remainingBalanceVal" class="summary-value" aria-live="polite">$2,500.00</strong>
+        <span id="budgetStatusText" class="summary-sub">Within budget</span>
+      </div>
+
+      <div class="summary-card progress-card">
+        <div class="progress-top">
+          <span class="summary-label">Budget Utilization</span>
+          <span id="utilizationPct" class="pct-badge">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressBar">
+          <div id="budgetProgressFill" class="progress-fill"></div>
+        </div>
+        <p id="progressCaption" class="summary-sub">0% of total budget allocated</p>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Form (Left) + Bookings List (Right) -->
+    <div class="workspace-grid">
+      <aside class="form-panel" aria-label="Add or Edit Booking">
+        <div class="panel-heading">
+          <h2 id="formHeading">New Booking</h2>
+          <button type="button" id="cancelEditBtn" class="link-btn hidden">Cancel Edit</button>
+        </div>
+
+        <form id="bookingForm" novalidate>
+          <input type="hidden" id="editingId" />
+
+          <div class="field-group">
+            <label for="bookingTitle">Booking Title <span class="req">*</span></label>
+            <input
+              type="text"
+              id="bookingTitle"
+              placeholder="e.g., Boutique Hotel Stay (3 Nights)"
+              required
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="bookingCategory">Category</label>
+              <select id="bookingCategory">
+                <option value="Accommodation">Accommodation</option>
+                <option value="Flights & Transit">Flights &amp; Transit</option>
+                <option value="Dining">Dining</option>
+                <option value="Activities & Tours">Activities &amp; Tours</option>
+                <option value="Miscellaneous">Miscellaneous</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="bookingStatus">Status</label>
+              <select id="bookingStatus">
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Wishlist">Wishlist</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="bookingCost">Cost ($) <span class="req">*</span></label>
+              <input
+                type="number"
+                id="bookingCost"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="bookingDate">Date</label>
+              <input type="date" id="bookingDate" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="bookingProvider">Vendor / Confirmation Ref</label>
+            <input
+              type="text"
+              id="bookingProvider"
+              placeholder="e.g., Harbor View Suites #BK-409"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="bookingNotes">Notes</label>
+            <textarea
+              id="bookingNotes"
+              rows="2"
+              placeholder="Check-in time, cancellation policy, deposit rules..."
+            ></textarea>
+          </div>
+
+          <p id="formError" class="form-error hidden" role="alert"></p>
+
+          <button type="submit" id="submitBookingBtn" class="btn btn-dark-primary full-width">
+            Add Booking to Planner
+          </button>
+        </form>
+      </aside>
+
+      <section class="bookings-panel" aria-label="Bookings and Itinerary">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <label for="searchInput" class="sr-only">Search bookings</label>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search title, vendor, or notes..."
+              class="search-input"
+            />
+          </div>
+
+          <div class="sort-wrap">
+            <label for="sortSelect" class="sr-only">Sort bookings</label>
+            <select id="sortSelect" class="sort-select">
+              <option value="date-asc">Date: Earliest First</option>
+              <option value="date-desc">Date: Latest First</option>
+              <option value="cost-desc">Cost: High to Low</option>
+              <option value="cost-asc">Cost: Low to High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter by category or status">
+          <div class="pill-group" id="categoryFilters">
+            <button type="button" class="filter-pill active" data-category="All">All Categories</button>
+            <button type="button" class="filter-pill" data-category="Accommodation">Accommodation</button>
+            <button type="button" class="filter-pill" data-category="Flights & Transit">Flights &amp; Transit</button>
+            <button type="button" class="filter-pill" data-category="Dining">Dining</button>
+            <button type="button" class="filter-pill" data-category="Activities & Tours">Activities &amp; Tours</button>
+            <button type="button" class="filter-pill" data-category="Miscellaneous">Miscellaneous</button>
+          </div>
+
+          <div class="pill-group" id="statusFilters">
+            <button type="button" class="status-pill active" data-status="All">All Statuses</button>
+            <button type="button" class="status-pill" data-status="Confirmed">Confirmed</button>
+            <button type="button" class="status-pill" data-status="Pending">Pending</button>
+            <button type="button" class="status-pill" data-status="Wishlist">Wishlist</button>
+          </div>
+        </div>
+
+        <div id="bookingsList" class="bookings-list" aria-live="polite"></div>
+
+        <div id="emptyState" class="empty-state hidden">
+          <p class="empty-title">No bookings match your current view</p>
+          <p class="empty-copy">Add a new booking on the left, reset filters, or load a sample trip to test dynamic DOM updates.</p>
+          <button type="button" id="resetFiltersBtn" class="btn btn-dark-outline">Reset Filters</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
